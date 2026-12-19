@@ -643,7 +643,7 @@ async function handleRoomLeave(req, res, cors) {
 const CHAT_MAX_LEN = 120;           // 单条最多字数
 const CHAT_MIN_GAP = 3000;          // 同一玩家两条消息至少间隔 3 秒
 const CHAT_PER_MIN = 10;            // 同一玩家每分钟最多 10 条
-const CHAT_KEEP_DAYS = 7;           // 消息保留 7 天
+const CHAT_KEEP_DAYS = Number(process.env.CHAT_KEEP_DAYS) || 0;   // 留言保留天数；0（默认）= 永久保留不清理，设环境变量 CHAT_KEEP_DAYS 才会清
 const CHAT_HIDE_AT = 3;             // 3 个不同的人举报就自动隐藏
 const CHAT_ADMIN_KEY = process.env.CHAT_ADMIN_KEY || '';
 // 敏感词（比对时会去掉空格和标点、转小写）。想加词直接往里加；只拦明显的脏话 / 广告引流，其它靠举报 + 管理员。
@@ -937,7 +937,7 @@ async function handleWaStatus(req, res, cors) {
 }
 
 async function chatPrune() {
-  await pool.query('DELETE FROM chat_msgs WHERE created_at < DATE_SUB(NOW(), INTERVAL ? DAY)', [CHAT_KEEP_DAYS]);
+  if (CHAT_KEEP_DAYS > 0) await pool.query('DELETE FROM chat_msgs WHERE created_at < DATE_SUB(NOW(), INTERVAL ? DAY)', [CHAT_KEEP_DAYS]);
   await pool.query('DELETE FROM chat_reports WHERE msg_id NOT IN (SELECT id FROM chat_msgs)');
 }
 
